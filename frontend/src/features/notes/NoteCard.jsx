@@ -1,7 +1,15 @@
 import NoteStatusIcons from './NoteStatusIcons';
 
+const FONT_SIZES = { small: '0.875rem', medium: '1rem', large: '1.15rem' };
+
 export default function NoteCard({ note, list, onOpen, onPin, onDelete, pending }) {
-  return <article className={`note-card ${list ? 'note-card-list' : ''}`}>
+  const fontSize = FONT_SIZES[localStorage.getItem('font_size') || 'medium'] || '1rem';
+  const noteColor = localStorage.getItem('note_color') || '#ffffff';
+  const cardStyle = noteColor && noteColor !== '#ffffff'
+    ? { backgroundColor: noteColor, color: '#0f172a', fontSize }
+    : { fontSize };
+
+  return <article className={`note-card ${list ? 'note-card-list' : ''}`} style={cardStyle}>
     <button className="note-card-open" onClick={() => onOpen(note)} aria-label={`Mở ghi chú ${note.title}`}>
       <span className="d-flex align-items-start justify-content-between gap-3">
         <strong className="note-title">{note.title}</strong>

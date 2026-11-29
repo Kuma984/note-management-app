@@ -56,7 +56,13 @@ export default function NoteList({ api = notesApi, preferences = {} }) {
   }, [api, notify]);
   useEffect(() => {
     window.addEventListener('notes:changed', refresh);
-    return () => window.removeEventListener('notes:changed', refresh);
+    window.addEventListener('note-lock-changed', refresh);
+    window.addEventListener('note-shares-changed', refresh);
+    return () => {
+      window.removeEventListener('notes:changed', refresh);
+      window.removeEventListener('note-lock-changed', refresh);
+      window.removeEventListener('note-shares-changed', refresh);
+    };
   }, [refresh]);
   useEffect(() => {
     if (page > 1 && !loading && !error && !items.length) setPage(value => Math.max(1, value - 1));

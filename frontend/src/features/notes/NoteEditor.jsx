@@ -3,6 +3,10 @@ import { AutosaveSession, validDraft } from './autosave';
 import NoteDialog, { ConfirmNoteDialog } from './NoteDialog';
 import AttachmentPanel from './AttachmentPanel';
 import NoteStatusIcons from './NoteStatusIcons';
+import CollabTextarea from '../advanced/collab/CollabTextarea';
+import NoteAdvancedToolbar from '../advanced/NoteAdvancedToolbar';
+
+const FONT_SIZES = { small: '0.875rem', medium: '1rem', large: '1.15rem' };
 
 const STATUS = { empty: 'Nhập tiêu đề và nội dung', invalid: 'Chưa lưu: cần đủ tiêu đề và nội dung hợp lệ', dirty: 'Chờ tự lưu…', saving: 'Đang lưu…', saved: 'Đã lưu', error: 'Lỗi lưu', conflict: 'Có xung đột — cần kiểm tra' };
 
@@ -14,7 +18,9 @@ export default function NoteEditor({ initialNote, api, labels, onSaved, onClose,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(null);
+  const [collabLive, setCollabLive] = useState(false);
   const readOnly = state.note?.access?.can_edit === false;
+  const prefFontSize = FONT_SIZES[localStorage.getItem('font_size') || 'medium'] || '1rem';
 
   useEffect(() => {
     // Construct inside the effect so React StrictMode cleanup cannot permanently dispose it.
@@ -92,12 +98,31 @@ export default function NoteEditor({ initialNote, api, labels, onSaved, onClose,
         <span role="status" aria-live="polite" className={['error', 'conflict', 'invalid'].includes(state.status) ? 'text-danger' : 'text-body-secondary'}>{STATUS[state.status]}</span>
         {state.note && <NoteStatusIcons note={state.note} />}
       </div>
+      {state.note?.id && <NoteAdvancedToolbar noteId={state.note.id} className="mb-3" />}
       {(error || state.message) && <p role="alert" className="alert alert-danger">{error || state.message}</p>}
       {readOnly && <p className="alert alert-info">Bạn có quyền chỉ đọc.</p>}
       <label htmlFor="note-title" className="form-label">Tiêu đề <span aria-hidden="true">*</span></label>
       <input id="note-title" className="form-control mb-3" autoFocus value={state.title} maxLength={200} required readOnly={readOnly} disabled={busy} onChange={event => session.current.change('title', event.target.value)} />
       <label htmlFor="note-content" className="form-label">Nội dung <span aria-hidden="true">*</span></label>
-      <textarea id="note-content" className="form-control note-content" rows={8} value={state.content} maxLength={20000} required readOnly={readOnly} disabled={busy} onChange={event => session.current.change('content', event.target.value)} />
+      <CollabTextarea
+        id="note-content"
+        noteId={state.note?.id}
+        value={state.content}
+        onChange={text => {
+          if (!collabLive) session.current.change('content', text);
+          else setState(prev => ({ ...prev, content: text }));
+        }}
+        title={state.title}
+        onTitleChange={nextTitle => session.current.change('title', nextTitle)}
+        onActiveChange={setCollabLive}
+        className="form-control note-content"
+        style={{ fontSize: prefFontSize }}
+        rows={8}
+        maxLength={20000}
+        required
+        readOnly={readOnly}
+        disabled={busy}
+      />
       <small className="text-body-secondary">{[...state.content].length.toLocaleString('vi-VN')} / 20.000 ký tự · Tự lưu sau khi ngừng gõ.</small>
       {state.status === 'error' && !readOnly && <button className="btn btn-outline-danger d-block mt-2" onClick={() => session.current.save()} disabled={busy || !validDraft(state)}>Thử lưu lại</button>}
       {state.remote && <section className="alert alert-warning mt-3" aria-label="Giải quyết xung đột">

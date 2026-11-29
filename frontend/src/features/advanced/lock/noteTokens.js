@@ -108,9 +108,12 @@ export function installNoteLockInterceptors() {
     (response) => response,
     async (error) => {
       const res = error.response;
-      if (res?.status === 423 && res.data?.code === 'NOTE_LOCKED' && !error.config?.__lockRetried) {
+      const code = res?.data?.code || res?.data?.error?.code;
+      const urlMatch = NOTE_URL.exec(error.config?.url || '');
+      const noteId = res?.data?.noteId || (urlMatch ? Number(urlMatch[1]) : null);
+      if (res?.status === 423 && code === 'NOTE_LOCKED' && noteId && !error.config?.__lockRetried) {
         try {
-          await requestUnlock(res.data.noteId);
+          await requestUnlock(noteId);
         } catch (cancel) {
           error.canceled = true;
           return Promise.reject(error);

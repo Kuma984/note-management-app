@@ -6,6 +6,7 @@ const { pool, testConnection } = require('./config/db');
 const authRoutes = require('./modules/auth/authRoutes');
 const { installNotes } = require('./modules/notes/install');
 const advanced = require('./modules/advanced');
+const { verifyNoteToken } = require('./modules/advanced/noteAccess');
 
 dotenv.config();
 
@@ -19,6 +20,14 @@ app.use(express.urlencoded({ extended: true }));
 
 // Serve only user avatars statically; note attachments pass ownership/share/lock checks
 app.use('/uploads/avatars', express.static(path.join(__dirname, '../uploads/avatars')));
+
+// Wire TV3 password-unlock token verifier into TV2's note access guard
+app.locals.noteSecurity = {
+    authorizeLockedNote: ({ req, noteId, userId }) => {
+        const token = req.get('x-note-token');
+        return verifyNoteToken(token, noteId, userId);
+    }
+};
 
 // Routes
 app.use('/api/auth', authRoutes);

@@ -25,10 +25,14 @@ export default function Modal({ show, title, onClose, children, footer, size = '
 
   if (!show) return null;
 
+  // If an HTML5 <dialog> is open in the Top Layer (e.g. NoteDialog), portal into it so this modal appears above it
+  const portalTarget = document.querySelector('dialog[open]') || document.body;
+
   return createPortal(
     <>
       <div
         className="modal fade show d-block"
+        style={{ zIndex: 1060 }}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
@@ -48,8 +52,8 @@ export default function Modal({ show, title, onClose, children, footer, size = '
           </div>
         </div>
       </div>
-      <div className="modal-backdrop fade show" />
+      <div className="modal-backdrop fade show" style={{ zIndex: 1055 }} />
     </>,
-    document.body
+    portalTarget
   );
 }

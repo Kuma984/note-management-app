@@ -5,63 +5,116 @@
 
 ---
 
-##  Team Members & Task Allocation
+## Team Members & Task Allocation
 
 | No. | Full Name | Student ID | Role | Assigned Modules & Scope |
 | :---: | :--- | :---: | :--- | :--- |
-| 1 | `Trịnh Đức Long` | `524K0021` | Team Leader | Infrastructure, Authentication, Account Management, UI Shell, Deployment & Responsive Design (Criteria 1–8, 29, 30, 32) |
+| 1 | `Trịnh Đức Long` | `524K0021` | Team Leader | Infrastructure, Authentication, Account Management, UI Shell, Docker/Deployment & Responsive Design (Criteria 1–8, 29, 30, 32) |
 | 2 | `Trần Hoàng Anh` | `524K0015` | Developer | Core Note Management, Unified Add/Edit Interface, Auto-save, Media Attachments, Labels, Live Search (Criteria 9–22) |
-| 3 | `Huỳnh Ngọc Trâm` | `524K0030` | Developer | Note Password Protection, Real-time Collaboration (WebSocket), AI Summary & RAG Q&A, PWA & Offline Sync (Criteria 23–28, 31) |
+| 3 | `Huỳnh Ngọc Trâm` | `524K0030` | Developer | Note Password Protection, Real-time Collaboration (WebSocket + OT), AI Summary & RAG Q&A, PWA & Offline Sync (Criteria 23–28, 31) |
 
 ---
 
 ## Tech Stack
-* **Frontend:** React (Vite), Tailwind CSS / Bootstrap 5, `socket.io-client`, `Dexie.js` (IndexedDB for offline capabilities), `vite-plugin-pwa`.
-* **Backend:** Node.js, Express, `mysql2`, `Socket.io` (Real-time collaboration), `bcrypt`, `jsonwebtoken`, `multer`, `nodemailer`.
-* **Database:** MySQL.
-* **AI Integration:** Google Gemini API / OpenAI API (Note summarization & Semantic RAG Q&A with citations).
+* **Frontend:** React 18 (Vite), Bootstrap 5 & Bootstrap Icons, `react-router-dom`, `axios`, native WebSocket (`/ws`), IndexedDB & Service Worker (`public/sw.js`).
+* **Backend:** Node.js, Express 5, `mysql2`, `ws` (WebSocket real-time collaboration), `bcryptjs`, `jsonwebtoken`, `multer`, `nodemailer`.
+* **Database:** MySQL 8.0.
+* **AI Integration:** Google Gemini API (`gemini-flash-lite-latest` & `gemini-embedding-001` for Note Summarization & Semantic RAG Q&A with citations).
+* **Containerization:** Docker & Docker Compose (MySQL 8.0, Node.js 20, Nginx reverse proxy).
 
 ---
 
 ## Project Directory Structure
 
 ```text
-note-app/
+note-management-app/
+├── docker-compose.yml              # Multi-container setup (MySQL, Backend, Frontend/Nginx)
+├── database/
+│   ├── schema.sql                  # Core 7-table MySQL schema
+│   ├── migrations/
+│   │   └── 001_member2_notes.sql   # Versioning & indexing migration for auto-save
+│   └── seed.sql                    # Sample accounts, labels, and notes
 ├── backend/
+│   ├── Dockerfile
+│   ├── .env.example
 │   ├── uploads/                    # User avatars and note attachments
 │   └── src/
-│       ├── config/                 # [Member 1] MySQL, mailer, and upload configs
-│       ├── middlewares/            # [Member 1] JWT authentication & authorization
-│       ├── modules/
-│       │   ├── auth/               # [Member 1] Register, login, activation, password reset, profile, preferences
-│       │   ├── notes/              # [Member 2] CRUD operations, auto-save, pinning, search, attachments
-│       │   ├── labels/             # [Member 2] Label management and note tagging
-│       │   ├── security-share/     # [Member 3] Note password protection, sharing, permissions
-│       │   └── ai/                 # [Member 3] AI summary & semantic Q&A endpoints
-│       ├── sockets/                # [Member 3] Socket.io real-time collaboration handler
-│       └── app.js                  # [Member 1] Express server and Socket.io entry point
-├── database/
-│   └── schema.sql                  # [Member 1] MySQL database schema and initial data
+│       ├── app.js                  # Express server & WebSocket entry point
+│       ├── config/                 # MySQL pool, nodemailer, and multer configs
+│       ├── middlewares/            # JWT authentication middleware
+│       └── modules/
+│           ├── auth/               # [Member 1] Register, login, verify, reset pass, profile, preferences
+│           ├── notes/              # [Member 2] CRUD, auto-save, pinning, search, attachments
+│           ├── labels/             # [Member 2] Label CRUD & note tagging
+│           └── advanced/           # [Member 3] Password lock, sharing, AI summary/RAG, WebSocket OT
 └── frontend/
-    ├── public/                     # [Member 3] Web manifest, service worker & PWA assets
+    ├── Dockerfile
+    ├── nginx.conf                  # Serves React build & proxies /api, /uploads, /ws
+    ├── vite.config.js              # Dev proxy for relative URLs (/api, /uploads, /ws)
+    ├── public/                     # Web manifest, service worker (sw.js), and PWA icons
     └── src/
-        ├── services/               # [Member 1] Axios API client with relative endpoints ('/api')
-        ├── db/                     # [Member 3] Dexie.js (IndexedDB) and offline sync engine
-        ├── components/             # [Member 1] Navbar, Sidebar, ThemeToggle, Toast, ConfirmModal
+        ├── App.jsx                 # Routes & ProtectedRoute guard
+        ├── main.jsx                # Entry point & offline initialization
+        ├── services/api.js         # Axios client using relative URL ('/api')
+        ├── components/             # MainLayout, Navbar, Sidebar
+        ├── offline/                # IndexedDB cache, sync queue, OfflineBanner
         └── features/
-            ├── auth/               # [Member 1] Login, registration, profile, preferences views
-            ├── notes/              # [Member 2] Grid/List views, unified note editor, labels
-            └── advanced/           # [Member 3] Password unlock dialog, share modal, AI Q&A drawer
+            ├── auth/               # [Member 1] Login, Register, ForgotPassword, VerifyEmail, Profile, Preferences
+            ├── notes/              # [Member 2] Grid/List views, NoteEditor, LabelManager, AttachmentPanel
+            └── advanced/           # [Member 3] Lock dialogs, ShareModal, SharedWithMe, CollabTextarea, AI panels
 ```
 
 ---
 
 ## Getting Started
 
-### Prerequisites
-* Node.js (v18+ recommended)
-* MySQL Server (v8.0+)
-* Git
+### Option 1: Run with Docker Compose (Recommended)
+1. Make sure **Docker Desktop** is running.
+2. From the project root, run:
+   ```bash
+   docker compose up --build
+   ```
+3. Open your browser at **`http://localhost:8080`**.  
+   *(MySQL automatically initializes `schema.sql`, `001_member2_notes.sql`, and `seed.sql` on first boot).*
 
-### Installation & Local Run
-*(Instructions will be updated as modules are developed)*
+---
+
+### Option 2: Run Locally (XAMPP MySQL + Node.js)
+
+#### Prerequisites
+* Node.js (v18+ recommended)
+* MySQL Server (v8.0+ / XAMPP)
+
+#### 1. Setup Database
+Start MySQL, then execute the SQL files in order:
+1. `database/schema.sql`
+2. `database/migrations/001_member2_notes.sql`
+3. `database/seed.sql`
+
+#### 2. Setup & Run Backend
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+Update `backend/.env` with your MySQL credentials, a strong `JWT_SECRET` (32+ characters), and optionally `LLM_API_KEY` (Google AI Studio) & `EMAIL_USER`/`EMAIL_PASS` (Gmail App Password).
+```bash
+npm run dev
+```
+*(Backend runs on port `5000`)*
+
+#### 3. Setup & Run Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+*(Frontend runs on **`http://localhost:3000`**)*
+
+---
+
+## Sample Test Accounts
+* **Verified User 1:** `student1@tdtu.edu.vn` / `Password123@`
+* **Verified User 2:** `student2@tdtu.edu.vn` / `Password123@`
+* **Unverified User:** `unverified@tdtu.edu.vn` / `Password123@`
+* **Locked Note Password (Note #3):** `Password123@`

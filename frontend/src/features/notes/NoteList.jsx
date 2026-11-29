@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { requestUnlock } from '../advanced/lock/noteTokens';
 import { notesApi } from './notes.api';
 import { useNotesSearch } from './NotesSearchContext';
 import NoteCard from './NoteCard';
@@ -24,6 +25,7 @@ export default function NoteList({ api = notesApi, preferences = {} }) {
   const [manager, setManager] = useState(false);
   const [deleting, setDeleting] = useState(null);
   const [pending, setPending] = useState(false);
+  const unlockingNotes = useRef(new Set());
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   const notify = useCallback((message, type = 'success') => setNotice({ message, type }), []);
   const filterKey = filters.slice().sort((a, b) => a - b).join(',');
@@ -68,18 +70,37 @@ export default function NoteList({ api = notesApi, preferences = {} }) {
     if (page > 1 && !loading && !error && !items.length) setPage(value => Math.max(1, value - 1));
   }, [page, loading, error, items.length]);
 
-  function unlockRequest(note, action, onUnlocked) {
-    window.dispatchEvent(new CustomEvent('notes:unlock-request', { detail: { noteId: note.id, action, onUnlocked } }));
-    notify('Bạn cần mở khóa ghi chú trước khi thực hiện thao tác này.', 'warning');
+  async function unlockRequest(note, action, onUnlocked) {
+    const key = String(note.id);
+    if (unlockingNotes.current.has(key)) {
+      notify('Ghi chú vẫn bị khóa. Vui lòng thử lại.', 'danger');
+      return;
+    }
+    unlockingNotes.current.add(key);
+    try {
+      await requestUnlock(note.id);
+      await onUnlocked();
+    } catch (failure) {
+      if (!failure.canceled) notify(failure.message || 'Không thể mở khóa ghi chú.', 'danger');
+    } finally {
+      unlockingNotes.current.delete(key);
+    }
   }
+
   async function open(note) {
     setPending(true);
-    try { setEditor({ key: crypto.randomUUID(), note: await api.get(note.id) }); }
-    catch (failure) {
-      if (failure.status === 423) unlockRequest(note, 'read', () => open(note));
+    try {
+      const detail = await api.get(note.id);
+      setEditor({ key: crypto.randomUUID(), note: detail });
+    } catch (failure) {
+      if (failure.canceled) return;
+      if (failure.status === 423) await unlockRequest(note, 'read', () => open(note));
       else notify(failure.message, 'danger');
-    } finally { setPending(false); }
+    } finally {
+      setPending(false);
+    }
   }
+
   async function pin(note) {
     setPending(true);
     try {

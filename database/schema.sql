@@ -1,8 +1,3 @@
--- ============================================================
--- Database Schema for Note Management Application
--- Course: 503073 - Web Programming & Applications (TDTU)
--- ============================================================
-
 CREATE DATABASE IF NOT EXISTS `note_app_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `note_app_db`;
 

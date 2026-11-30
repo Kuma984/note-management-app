@@ -188,8 +188,15 @@ async function readCache(api, config) {
   const uid = currentUserId();
   if (!uid) return null;
   const full = api.getUri(config);
-  const exact = await dbGet('cache', `${uid}|${full}`);
+  const key = `${uid}|${full}`;
+  const exact = await dbGet('cache', key);
   if (exact) return exact.data;
+  try {
+    const ls = localStorage.getItem(`offline_cache:${key}`);
+    if (ls) return JSON.parse(ls);
+  } catch (err) {
+    /* ignore */
+  }
   const [base, query] = full.split('?');
   if (query) {
     const list = await dbGet('cache', `${uid}|${base}`);
@@ -205,8 +212,14 @@ async function cacheResponse(api, config, res) {
   if (res.status !== 200 || !res.data || typeof res.data !== 'object') return;
   if (matches(NO_CACHE, path)) return;
   if (SINGLE_NOTE.test(path) && containsLocked(res.data)) return; // never keep the body of a locked note
+  const key = `${uid}|${api.getUri(config)}`;
   try {
-    await dbPut('cache', { key: `${uid}|${api.getUri(config)}`, uid, path, data: res.data, ts: Date.now() });
+    localStorage.setItem(`offline_cache:${key}`, JSON.stringify(res.data));
+  } catch (err) {
+    /* ignore quota */
+  }
+  try {
+    await dbPut('cache', { key, uid, path, data: res.data, ts: Date.now() });
   } catch (err) {
     /* ignore (private mode, quota ...) */
   }

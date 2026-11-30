@@ -24,7 +24,7 @@ async function sendMail({ to, subject, html }) {
     }
 
     await transporter.sendMail({
-        from: process.env.EMAIL_USER,
+        from: `"Long - NoteApp" <${process.env.EMAIL_USER}>`,
         to,
         subject,
         html

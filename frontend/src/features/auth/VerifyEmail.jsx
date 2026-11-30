@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../services/api';
 
@@ -6,8 +6,12 @@ export default function VerifyEmail() {
   const { token } = useParams();
   const [status, setStatus] = useState('loading');
   const [message, setMessage] = useState('Verifying your account...');
+  const called = useRef(false);
 
   useEffect(() => {
+    if (called.current) return;
+    called.current = true;
+
     async function verify() {
       try {
         const res = await api.get(`/auth/verify/${token}`);

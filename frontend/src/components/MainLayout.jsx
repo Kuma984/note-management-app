@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, Link } from 'react-router-dom';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import api from '../services/api';
@@ -43,6 +43,11 @@ export default function MainLayout() {
           <div className="alert alert-warning text-center rounded-0 mb-0 py-2 small" role="alert">
             <i className="bi bi-exclamation-triangle-fill me-2"></i>
             Your account is unverified. Please check your email to complete the activation process.
+            {user.verify_link && (
+              <Link to={user.verify_link} className="ms-2 fw-bold text-decoration-underline">
+                Activate now
+              </Link>
+            )}
           </div>
         )}
 

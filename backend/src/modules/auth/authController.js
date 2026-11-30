@@ -57,12 +57,14 @@ async function register(req, res) {
             html: `<p>Hi ${display_name},</p><p>Click the link below to activate your account:</p><p><a href="${verifyLink}">${verifyLink}</a></p>`
         }).catch(err => console.error('Activation mail error:', err.message));
 
+        const smtpConfigured = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
         const user = {
             id: userId,
             email,
             display_name,
             avatar_url: null,
-            is_verified: false
+            is_verified: false,
+            ...(smtpConfigured ? {} : { verify_link: `/verify/${activationToken}` })
         };
 
         const token = createToken(user);
@@ -142,7 +144,7 @@ async function login(req, res) {
 async function getMe(req, res) {
     try {
         const [rows] = await db.query(
-            `SELECT u.id, u.email, u.display_name, u.avatar_url, u.is_verified,
+            `SELECT u.id, u.email, u.display_name, u.avatar_url, u.is_verified, u.activation_token,
                     p.font_size, p.note_color, p.theme
              FROM users u
              LEFT JOIN user_preferences p ON u.id = p.user_id
@@ -155,6 +157,7 @@ async function getMe(req, res) {
         }
 
         const u = rows[0];
+        const smtpConfigured = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
         res.json({
             success: true,
             user: {
@@ -163,6 +166,7 @@ async function getMe(req, res) {
                 display_name: u.display_name,
                 avatar_url: u.avatar_url,
                 is_verified: Boolean(u.is_verified),
+                ...(!u.is_verified && u.activation_token && !smtpConfigured ? { verify_link: `/verify/${u.activation_token}` } : {}),
                 preferences: {
                     font_size: u.font_size || 'medium',
                     note_color: u.note_color || '#ffffff',

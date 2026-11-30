@@ -5,7 +5,7 @@ export function makeNotesApi(token) {
   async function call(method, url, data, config = {}) {
     try {
       const response = await api.request({ method, url, data, ...config, headers: { ...headers, ...config.headers } });
-      return response.data?.data;
+      return response.data?.data ?? response.data;
     } catch (original) {
       const error = new Error(original.response?.data?.error?.message || (original.code === 'ERR_CANCELED' ? 'Đã hủy yêu cầu.' : 'Không thể kết nối máy chủ. Bản đang nhập vẫn được giữ trên màn hình.'));
       error.status = original.response?.status;
